@@ -134,68 +134,166 @@ def render_page():
 
     elif task == "空间直线方程":
         st.subheader("空间直线方程")
-        st.write("点向式：已知点 $M_0(x_0, y_0, z_0)$ 和方向向量 $\\vec{s}=(m, n, p)$")
-        col1, col2 = st.columns(2)
-        with col1:
-            x0 = st.text_input("x0", "1")
-            live_render(x0, local_dict)
-            live_render(x0, local_dict)
-            y0 = st.text_input("y0", "2")
-            live_render(y0, local_dict)
-            live_render(y0, local_dict)
-            z0 = st.text_input("z0", "3")
-            live_render(z0, local_dict)
-            live_render(z0, local_dict)
-        with col2:
-            m = st.text_input("m", "2")
-            live_render(m, local_dict)
-            live_render(m, local_dict)
-            n = st.text_input("n", "0")
-            live_render(n, local_dict)
-            live_render(n, local_dict)
-            p = st.text_input("p", "-1")
-            live_render(p, local_dict)
-            live_render(p, local_dict)
-            
-        if st.button("计算直线方程"):
-            try:
-                px0, py0, pz0 = parse_math(x0, local_dict), parse_math(y0, local_dict), parse_math(z0, local_dict)
-                sm, sn, sp_ = parse_math(m, local_dict), parse_math(n, local_dict), parse_math(p, local_dict)
+        line_type = st.radio("已知条件类型", ["点向式 (已知点和方向向量)", "一般式 (两平面交线)"])
+        
+        if line_type == "点向式 (已知点和方向向量)":
+            st.write("已知点 $M_0(x_0, y_0, z_0)$ 和方向向量 $\\vec{s}=(m, n, p)$")
+            col1, col2 = st.columns(2)
+            with col1:
+                x0 = st.text_input("x0", "1")
+                live_render(x0, local_dict)
+                y0 = st.text_input("y0", "2")
+                live_render(y0, local_dict)
+                z0 = st.text_input("z0", "3")
+                live_render(z0, local_dict)
+            with col2:
+                m = st.text_input("m", "2")
+                live_render(m, local_dict)
+                n = st.text_input("n", "0")
+                live_render(n, local_dict)
+                p = st.text_input("p", "-1")
+                live_render(p, local_dict)
                 
-                st.write("参数方程:")
-                st.latex(r"\begin{cases} x = " + sp.latex(px0 + sm*t) + r" \\ y = " + sp.latex(py0 + sn*t) + r" \\ z = " + sp.latex(pz0 + sp_*t) + r" \end{cases}")
+            if st.button("计算直线方程"):
+                try:
+                    px0, py0, pz0 = parse_math(x0, local_dict), parse_math(y0, local_dict), parse_math(z0, local_dict)
+                    sm, sn, sp_ = parse_math(m, local_dict), parse_math(n, local_dict), parse_math(p, local_dict)
+                    
+                    st.write("参数方程:")
+                    st.latex(r"\begin{cases} x = " + sp.latex(px0 + sm*t) + r" \\ y = " + sp.latex(py0 + sn*t) + r" \\ z = " + sp.latex(pz0 + sp_*t) + r" \end{cases}")
+                    
+                    st.write("对称式方程:")
+                    fracs = []
+                    if sm != 0: fracs.append(rf"\frac{{x - {sp.latex(px0)}}}{{{sp.latex(sm)}}}")
+                    else: fracs.append(rf"x = {sp.latex(px0)}")
+                    
+                    if sn != 0: fracs.append(rf"\frac{{y - {sp.latex(py0)}}}{{{sp.latex(sn)}}}")
+                    else: fracs.append(rf"y = {sp.latex(py0)}")
+                    
+                    if sp_ != 0: fracs.append(rf"\frac{{z - {sp.latex(pz0)}}}{{{sp.latex(sp_)}}}")
+                    else: fracs.append(rf"z = {sp.latex(pz0)}")
+                    
+                    st.latex(" = ".join([f for f in fracs if "=" not in f]))
+                    for f in fracs:
+                        if "=" in f:
+                            st.latex(f)
+                            
+                    # 3D visualization
+                    t_vals = np.linspace(-10, 10, 100)
+                    px0_f, py0_f, pz0_f = float(px0), float(py0), float(pz0)
+                    sm_f, sn_f, sp_f = float(sm), float(sn), float(sp_)
+                    
+                    x_vals = px0_f + sm_f * t_vals
+                    y_vals = py0_f + sn_f * t_vals
+                    z_vals = pz0_f + sp_f * t_vals
+                    
+                    fig = go.Figure(data=[go.Scatter3d(x=x_vals, y=y_vals, z=z_vals, mode='lines', line=dict(color='blue', width=4), name='直线')])
+                    fig.add_trace(go.Scatter3d(x=[px0_f], y=[py0_f], z=[pz0_f], mode='markers', marker=dict(size=5, color='red'), name='已知点'))
+                    fig.update_layout(title='空间直线', width=700, height=500)
+                    st.plotly_chart(fig)
+                except Exception as e:
+                    st.error(f"错误: {e}")
+                    
+        else:
+            st.write("已知一般式：$A_1 x + B_1 y + C_1 z + D_1 = 0$ 和 $A_2 x + B_2 y + C_2 z + D_2 = 0$")
+            col1, col2 = st.columns(2)
+            with col1:
+                st.write("平面 1")
+                A1 = st.text_input("A_1", "1")
+                live_render(A1, local_dict)
+                B1 = st.text_input("B_1", "1")
+                live_render(B1, local_dict)
+                C1 = st.text_input("C_1", "-1")
+                live_render(C1, local_dict)
+                D1 = st.text_input("D_1", "1")
+                live_render(D1, local_dict)
+            with col2:
+                st.write("平面 2")
+                A2 = st.text_input("A_2", "2")
+                live_render(A2, local_dict)
+                B2 = st.text_input("B_2", "-1")
+                live_render(B2, local_dict)
+                C2 = st.text_input("C_2", "1")
+                live_render(C2, local_dict)
+                D2 = st.text_input("D_2", "-1")
+                live_render(D2, local_dict)
                 
-                st.write("对称式方程:")
-                fracs = []
-                if sm != 0: fracs.append(rf"\frac{{x - {sp.latex(px0)}}}{{{sp.latex(sm)}}}")
-                else: fracs.append(rf"x = {sp.latex(px0)}")
-                
-                if sn != 0: fracs.append(rf"\frac{{y - {sp.latex(py0)}}}{{{sp.latex(sn)}}}")
-                else: fracs.append(rf"y = {sp.latex(py0)}")
-                
-                if sp_ != 0: fracs.append(rf"\frac{{z - {sp.latex(pz0)}}}{{{sp.latex(sp_)}}}")
-                else: fracs.append(rf"z = {sp.latex(pz0)}")
-                
-                st.latex(" = ".join([f for f in fracs if "=" not in f]))
-                for f in fracs:
-                    if "=" in f:
-                        st.latex(f)
+            if st.button("计算直线方程"):
+                try:
+                    pA1, pB1, pC1, pD1 = parse_math(A1, local_dict), parse_math(B1, local_dict), parse_math(C1, local_dict), parse_math(D1, local_dict)
+                    pA2, pB2, pC2, pD2 = parse_math(A2, local_dict), parse_math(B2, local_dict), parse_math(C2, local_dict), parse_math(D2, local_dict)
+                    
+                    # 方向向量 s = n1 x n2
+                    sm = pB1 * pC2 - pC1 * pB2
+                    sn = pC1 * pA2 - pA1 * pC2
+                    sp_ = pA1 * pB2 - pB1 * pA2
+                    
+                    if sm == 0 and sn == 0 and sp_ == 0:
+                        st.error("两平面平行或重合，不能确定唯一的一条直线！")
+                    else:
+                        # 求直线上的一个点 (x0, y0, z0)
+                        # 我们可以让某个非零方向分量对应的坐标为0，解其余两个
+                        px0, py0, pz0 = sp.S(0), sp.S(0), sp.S(0)
+                        if sm != 0:
+                            # 设 z = 0 (实际上设什么都可以，这里用linsolve求特解更通用)
+                            # 解方程组 A1*x + B1*y + C1*z + D1 = 0, A2*x + B2*y + C2*z + D2 = 0
+                            pass
                         
-                # 3D visualization
-                t_vals = np.linspace(-10, 10, 100)
-                px0_f, py0_f, pz0_f = float(px0), float(py0), float(pz0)
-                sm_f, sn_f, sp_f = float(sm), float(sn), float(sp_)
-                
-                x_vals = px0_f + sm_f * t_vals
-                y_vals = py0_f + sn_f * t_vals
-                z_vals = pz0_f + sp_f * t_vals
-                
-                fig = go.Figure(data=[go.Scatter3d(x=x_vals, y=y_vals, z=z_vals, mode='lines', line=dict(color='blue', width=4), name='直线')])
-                fig.add_trace(go.Scatter3d(x=[px0_f], y=[py0_f], z=[pz0_f], mode='markers', marker=dict(size=5, color='red'), name='已知点'))
-                fig.update_layout(title='空间直线', width=700, height=500)
-                st.plotly_chart(fig)
-            except Exception as e:
-                st.error(f"错误: {e}")
+                        # 更通用的方法：求系统 A*X = -D 的一个特解
+                        # 这里为了符号精确，我们可以用 sp.solve
+                        sol = sp.solve([pA1*x + pB1*y + pC1*z + pD1, pA2*x + pB2*y + pC2*z + pD2], (x, y, z), dict=True)
+                        if sol:
+                            # sol可能是通解，含有某个变量
+                            # 我们只要代入那个变量=0即可得到一个特解
+                            first_sol = sol[0]
+                            # 找出特解
+                            px0 = first_sol.get(x, x).subs({x:0, y:0, z:0})
+                            py0 = first_sol.get(y, y).subs({x:0, y:0, z:0})
+                            pz0 = first_sol.get(z, z).subs({x:0, y:0, z:0})
+                            
+                            st.write("方向向量 $\\vec{s} = \\vec{n_1} \\times \\vec{n_2}$:")
+                            st.latex(rf"\vec{{s}} = ({sp.latex(sm)}, {sp.latex(sn)}, {sp.latex(sp_)})")
+                            st.write("直线上一点 $M_0$:")
+                            st.latex(rf"M_0({sp.latex(px0)}, {sp.latex(py0)}, {sp.latex(pz0)})")
+                            
+                            st.write("参数方程:")
+                            st.latex(r"\begin{cases} x = " + sp.latex(px0 + sm*t) + r" \\ y = " + sp.latex(py0 + sn*t) + r" \\ z = " + sp.latex(pz0 + sp_*t) + r" \end{cases}")
+                            
+                            st.write("对称式方程:")
+                            fracs = []
+                            if sm != 0: fracs.append(rf"\frac{{x - ({sp.latex(px0)})}}{{{sp.latex(sm)}}}")
+                            else: fracs.append(rf"x = {sp.latex(px0)}")
+                            
+                            if sn != 0: fracs.append(rf"\frac{{y - ({sp.latex(py0)})}}{{{sp.latex(sn)}}}")
+                            else: fracs.append(rf"y = {sp.latex(py0)}")
+                            
+                            if sp_ != 0: fracs.append(rf"\frac{{z - ({sp.latex(pz0)})}}{{{sp.latex(sp_)}}}")
+                            else: fracs.append(rf"z = {sp.latex(pz0)}")
+                            
+                            st.latex(" = ".join([f for f in fracs if "=" not in f]))
+                            for f in fracs:
+                                if "=" in f:
+                                    st.latex(f)
+                                    
+                            # 3D visualization
+                            t_vals = np.linspace(-10, 10, 100)
+                            px0_f, py0_f, pz0_f = float(px0), float(py0), float(pz0)
+                            sm_f, sn_f, sp_f = float(sm), float(sn), float(sp_)
+                            
+                            x_vals = px0_f + sm_f * t_vals
+                            y_vals = py0_f + sn_f * t_vals
+                            z_vals = pz0_f + sp_f * t_vals
+                            
+                            fig = go.Figure(data=[go.Scatter3d(x=x_vals, y=y_vals, z=z_vals, mode='lines', line=dict(color='blue', width=4), name='直线')])
+                            fig.add_trace(go.Scatter3d(x=[px0_f], y=[py0_f], z=[pz0_f], mode='markers', marker=dict(size=5, color='red'), name='已知点 $M_0$'))
+                            
+                            # 也可以画出两个平面的一部分，不过为了清晰，这里主要画出直线
+                            fig.update_layout(title='空间直线 (一般式)', width=700, height=500)
+                            st.plotly_chart(fig)
+                        else:
+                            st.error("无法求出直线上的点，可能是方程无解。")
+                except Exception as e:
+                    st.error(f"错误: {e}")
 
     elif task == "三维空间中一点关于某个平面对称点":
         st.subheader("点关于平面对称")
